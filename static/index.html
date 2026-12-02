@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tripwright – Plan a trip with a local AI</title>
+  <meta name="description" content="Describe your trip and get a day-by-day itinerary written by an AI model running on your own machine.">
+  <meta name="theme-color" content="#2B4CDB">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232B4CDB'/%3E%3Cpath d='M8 22 L14 12 L18 18 L24 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Tripwright home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M8 22 L14 12 L18 18 L24 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Tripwright</span>
+    </a>
+    <p class="status" id="status" role="status" aria-live="polite"><span class="dot" id="status-dot"></span><span id="status-text">Checking model…</span></p>
+  </header>
+
+  <main class="shell">
+    <aside class="panel" aria-label="Trip requirements">
+      <h1>Where to next?</h1>
+      <p class="lede">Tell us the basics. Your itinerary is written by a model running on this machine, so nothing leaves it.</p>
+
+      <form id="plan-form" novalidate>
+        <div class="field">
+          <label for="destination">Destination</label>
+          <input id="destination" name="destination" type="text" maxlength="120" placeholder="Kyoto, Japan" autocomplete="off" required>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="days">Days</label>
+            <input id="days" name="days" type="number" min="1" max="10" value="4" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="travelers">Travelers</label>
+            <input id="travelers" name="travelers" type="number" min="1" max="20" value="2" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="month">Month</label>
+            <select id="month" name="month">
+              <option value="">Any</option>
+              <option>January</option><option>February</option><option>March</option>
+              <option>April</option><option>May</option><option>June</option>
+              <option>July</option><option>August</option><option>September</option>
+              <option>October</option><option>November</option><option>December</option>
+            </select>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend>Budget</legend>
+          <div class="segmented">
+            <label><input type="radio" name="budget" value="budget"><span>Budget</span></label>
+            <label><input type="radio" name="budget" value="mid-range" checked><span>Mid-range</span></label>
+            <label><input type="radio" name="budget" value="luxury"><span>Luxury</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="currency">Show costs in</label>
+          <select id="currency" name="currency">
+            <option value="INR">Indian rupee (₹)</option>
+            <option value="USD">US dollar ($)</option>
+            <option value="EUR">Euro (€)</option>
+            <option value="GBP">Pound (£)</option>
+            <option value="JPY">Yen (¥)</option>
+            <option value="AUD">Australian dollar (A$)</option>
+          </select>
+        </div>
+
+        <fieldset class="field">
+          <legend>Pace</legend>
+          <div class="segmented">
+            <label><input type="radio" name="pace" value="relaxed"><span>Relaxed</span></label>
+            <label><input type="radio" name="pace" value="balanced" checked><span>Balanced</span></label>
+            <label><input type="radio" name="pace" value="packed"><span>Packed</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Interests</legend>
+          <div class="chips" id="interests">
+            <label><input type="checkbox" name="interests" value="Food"><span>Food</span></label>
+            <label><input type="checkbox" name="interests" value="History"><span>History</span></label>
+            <label><input type="checkbox" name="interests" value="Nature"><span>Nature</span></label>
+            <label><input type="checkbox" name="interests" value="Art and museums"><span>Art and museums</span></label>
+            <label><input type="checkbox" name="interests" value="Nightlife"><span>Nightlife</span></label>
+            <label><input type="checkbox" name="interests" value="Adventure"><span>Adventure</span></label>
+            <label><input type="checkbox" name="interests" value="Shopping"><span>Shopping</span></label>
+            <label><input type="checkbox" name="interests" value="Photography"><span>Photography</span></label>
+            <label><input type="checkbox" name="interests" value="Wellness"><span>Wellness</span></label>
+            <label><input type="checkbox" name="interests" value="Family friendly"><span>Family friendly</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="notes">Anything else?</label>
+          <textarea id="notes" name="notes" rows="3" maxlength="600" placeholder="Vegetarian food, no early mornings, travelling with a toddler…"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="submit">Plan my trip</button>
+          <button type="button" class="btn ghost" id="stop" hidden>Stop</button>
+        </div>
+      </form>
+    </aside>
+
+    <section class="stage" id="stage" aria-live="polite" aria-busy="false">
+      <div id="empty" class="empty">
+        <h2>Your itinerary will appear here</h2>
+        <p>Fill in the form and choose <strong>Plan my trip</strong>, or start from an example.</p>
+        <div class="examples" id="examples"></div>
+      </div>
+
+      <div id="progress" class="progress" hidden>
+        <p id="progress-text">Starting the model…</p>
+        <progress id="progress-bar" max="100" value="3"></progress>
+        <p class="hint">Large local models can take a minute or two, especially on the first request.</p>
+      </div>
+
+      <div id="error" class="error" role="alert" hidden>
+        <h2>We couldn't build the plan</h2>
+        <p id="error-text"></p>
+        <button type="button" class="btn primary" id="retry">Try again</button>
+      </div>
+
+      <article id="plan" class="plan" hidden></article>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Plans are AI-generated. Check opening hours, prices and travel advisories before you book.</p>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
